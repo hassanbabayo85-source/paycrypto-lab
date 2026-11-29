@@ -10,6 +10,10 @@ pub mod luhn;
 pub mod oracle;
 pub mod types;
 
+pub use avalanche::{
+    AvalancheReport, Mutation, avalanche_report, flip_cvk_bit, flip_pan_bit, hamming_bits,
+    is_des_parity_bit, set_cvk_hex_digit, set_pan_digit,
+};
 pub use cvv::{CvvTrace, compute_cvv};
 pub use decimalize::{Decimalization, decimalize};
 pub use error::CryptoError;
