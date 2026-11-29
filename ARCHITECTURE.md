@@ -102,6 +102,7 @@ paycrypto-lab/
 ├── tests/                     # native integration tests against the public lib API
 │   ├── golden_vectors.rs
 │   ├── error_paths.rs
+│   ├── luhn.rs
 │   ├── avalanche.rs
 │   └── oracle.rs
 └── tools/postbuild/           # Phase 3 standalone package (std + sha2 only; empty [workspace])

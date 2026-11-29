@@ -11,4 +11,8 @@ pub mod oracle;
 pub mod types;
 
 pub use error::CryptoError;
+pub use luhn::{
+    DigitString, LuhnDigit, LuhnTrace, generate_sandbox_pan, luhn_check_digit, luhn_trace,
+    luhn_valid,
+};
 pub use types::{Cvk, Expiry, LuhnPan, Pan16, ServiceCode, TestBin};
