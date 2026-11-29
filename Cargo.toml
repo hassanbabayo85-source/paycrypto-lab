@@ -1,0 +1,80 @@
+# PayCrypto Lab — Payment Cryptography & HSM Sandbox
+# Educational, offline-first, 100% client-side. Synthetic test data only.
+#
+# Verification status (authored 2026-11-29 with cargo/rustc 1.97.0, native x86_64-linux):
+#   VERIFIED   : dependency resolution; native build of des / cipher / hex / getrandom /
+#                leptos (csr); native `cargo test` of the golden vectors against these exact
+#                versions; clippy lint/config keys below are accepted.
+#   Gate G1 PASSED (2026-11-29, user's machine: rustc 1.99.1, Trunk 0.22.2, wasm-opt 131):
+#                wasm32 check, `trunk build --release --locked`, external boot.js under the
+#                strict CSP with 0 console errors / 0 CSP violations. Hello-world .wasm
+#                = 50,091 bytes raw / 21,051 gzip (see ROADMAP.md "Size budget").
+#
+# Pins are exact (`=`) on purpose: this is a cryptography teaching tool and its golden
+# vectors are locked to these versions. Bump deliberately, re-run the golden vectors.
+
+[package]
+name = "paycrypto-lab"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "PayCrypto Lab — Payment Cryptography & HSM Sandbox (offline-first educational PWA, synthetic test data only)"
+publish = false
+
+# Library crate: src/lib.rs exposes `crypto_core` (pure logic) and `ui` (Leptos).
+# Native `cargo test` exercises the library; the wasm bundle is built from the binary.
+[lib]
+name = "paycrypto_lab"
+path = "src/lib.rs"
+
+[[bin]]
+name = "paycrypto-lab"
+path = "src/main.rs"
+
+[dependencies]
+# UI (client-side rendering only). Latest *stable* line on crates.io at authoring time;
+# 0.9.0 was still a release candidate (0.9.0-rc1) and is deliberately not used.
+leptos = { version = "=0.8.23", features = ["csr"] }
+
+# RustCrypto. des 0.9 is built on cipher 0.5 — note the cipher 0.5 trait is
+# `BlockCipherEncrypt` (older cipher 0.4 / des 0.8 used `BlockEncrypt`).
+des = { version = "=0.9.0", default-features = false }
+cipher = { version = "=0.5.2", default-features = false }
+hex = { version = "=0.4.3", default-features = false, features = ["alloc"] }
+
+# Entropy is consumed ONLY by src/platform/entropy.rs (never by crypto_core).
+getrandom = { version = "=0.4.3", default-features = false }
+
+# getrandom 0.4 needs only the `wasm_js` feature on wasm32-unknown-unknown
+# (no `--cfg getrandom_backend` RUSTFLAGS, unlike 0.3). Declared per-target so native
+# builds and `cargo test` do not pull wasm-bindgen.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "=0.4.3", default-features = false, features = ["wasm_js"] }
+
+# platform/clock.rs on wasm32: std::time::Instant::now() panics on wasm32-unknown-unknown,
+# so the monotonic clock is read from `performance.now()`. Declared explicitly (not left to
+# leptos' transitive features). Same version leptos 0.8.23 resolves to.
+web-sys = { version = "=0.3.107", default-features = false, features = ["Window", "Performance"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+# Enforce the "no .unwrap(), no panics in library or UI input paths" invariant at compile
+# time. Tests are exempted through clippy.toml (allow-*-in-tests).
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+indexing_slicing = "deny"
+
+[profile.release]
+opt-level = "z"     # smallest wasm; this app is not compute-bound
+lto = true
+codegen-units = 1
+panic = "abort"
+# NOT `strip = true`: that also removes the wasm `target_features` section, and then
+# wasm-opt rejects rustc's bulk-memory output ("memory.copy requires bulk memory", G1).
+strip = "debuginfo"

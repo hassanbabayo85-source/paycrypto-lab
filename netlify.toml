@@ -1,0 +1,34 @@
+# PayCrypto Lab — static deployment of the Trunk build output.
+# Deploy the prebuilt dist/ directory; there is no server, function or build step on Netlify.
+#
+# This policy intentionally has no 'unsafe-inline' for scripts. Trunk's default inline
+# bootstrap script would be blocked by it, which is why Trunk.toml sets `pattern_script` to
+# load an external /boot.js instead (ARCHITECTURE.md section 7). Gate G1 must confirm that
+# dist/index.html really contains no inline script before this is ever deployed.
+#
+# CSP notes:
+#   'wasm-unsafe-eval'  required to compile/instantiate WebAssembly (not a JS eval)
+#   style-src 'self'    the UI must use CSS classes only: no style="..." attributes
+#   connect-src 'self'  there are zero external requests by design
+#   worker-src 'self'   the service worker (sw.js)
+
+[build]
+  publish = "dist"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "accelerometer=(), camera=(), geolocation=(), gyroscope=(), microphone=(), payment=(), usb=()"
+    Cross-Origin-Opener-Policy = "same-origin"
+    Cross-Origin-Resource-Policy = "same-origin"
+
+# The service worker must always be revalidated or a new build would never be picked up.
+# Separate rule, different header key from the /* security headers, so nothing collides.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"

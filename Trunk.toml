@@ -1,0 +1,52 @@
+# PayCrypto Lab — Trunk configuration (Trunk 0.22.x).
+# Build for production with:  trunk build --release --locked
+# Key names below were checked against Trunk's published reference Trunk.toml and are
+# validated by `trunk config show` (Gate G1 in ROADMAP.md).
+
+trunk-version = "^0.22"
+
+[build]
+target = "index.html"
+dist = "dist"
+public_url = "/"
+# Content-hashed filenames for the Rust JS/WASM output and for css/icon assets.
+# rel="copy-file" / rel="copy-dir" assets are NOT hashed (manifest.json, icons/).
+filehash = true
+# Keep Subresource Integrity (sha384) on everything Trunk injects.
+no_sri = false
+# NOTE (G1): minify rewrites the emitted HTML, e.g. unquoted and reordered attributes
+# (<script data-js=/x.js data-wasm=/x.wasm src=/boot.js type=module>). Any HTML check
+# (tools/postbuild) must parse tolerantly: do not search for quoted `style="` or a fixed
+# attribute order.
+minify = "on_release"
+inject_scripts = true
+# Replace Trunk's default INLINE module bootstrap with an external script, so the Netlify
+# CSP never needs 'unsafe-inline' or a per-build hash. Trunk documents {base}, {js} and
+# {wasm} as the supported placeholders. public/boot.js (static, copied via rel="copy-file")
+# reads data-js / data-wasm, dynamically imports the hashed JS module and initialises the
+# hashed .wasm. Verified at Gate G1: Trunk applies it and boot.js initialises the app.
+pattern_script = '<script type="module" src="{base}boot.js" data-js="{base}{js}" data-wasm="{base}{wasm}"></script>'
+# A per-request CSP nonce is impossible on static Netlify hosting; do not enable.
+create_nonce = false
+
+[watch]
+ignore = ["./dist"]
+
+[serve]
+addresses = ["127.0.0.1"]
+port = 8080
+open = false
+
+[clean]
+cargo = false
+
+# --- Phase 3 only: DO NOT enable before tools/postbuild exists (ROADMAP.md, Phase 3) ---
+# The tool stamps sw.js with the real content-hashed asset list + a build id, and fails the
+# build if the staged index.html contains an inline script or a style="" attribute.
+# post_build runs after the HTML is written to staging and before staging replaces dist,
+# so the tool must read and write TRUNK_STAGING_DIR (not TRUNK_DIST_DIR).
+#
+# [[hooks]]
+# stage = "post_build"
+# command = "cargo"
+# command_arguments = ["run", "--quiet", "--release", "--manifest-path", "tools/postbuild/Cargo.toml"]
