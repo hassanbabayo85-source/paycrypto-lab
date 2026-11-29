@@ -63,7 +63,7 @@ Milestones, each verified in your terminal and committed:
 
 ## Phase 2 — Leptos mobile UI
 
-1. [ ] `platform/entropy.rs` and `platform/clock.rs` thin adapters (the only code touching `getrandom` / time).
+1. [x] `platform/entropy.rs` and `platform/clock.rs` thin adapters (the only code touching `getrandom` / time).
 2. [ ] App shell, tab navigation, persistent banner *"Local Cryptographic Sandbox — Synthetic Test Data Only."*
 3. [ ] Luhn Inspector + Sandbox PAN Generator with the step-by-step table (digit positions, doubled values, `-9` adjustments, sum, check digit).
 4. [ ] CVV / HSM Simulator showing every stage (data block, Block 1/2, Steps 1–4), D2 test-BIN allowlist on the base PAN.
