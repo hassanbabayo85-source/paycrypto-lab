@@ -52,7 +52,7 @@ Milestones, each verified in your terminal and committed:
 1. [x] Repository bootstrap: `git init`, local Git identity configured and verified, Phase 0 files committed, `src/lib.rs` + empty module skeleton compiling.
 2. [x] `error.rs` (`CryptoError`) and the validated newtypes with the §2 check order — error-path tests (spec §9 items 6–9).
 3. [x] `luhn.rs`: check, trace, check digit, sandbox PAN generation with rejection sampling — Luhn worked examples and properties (items 10–11).
-4. [ ] `cvv.rs` + `decimalize.rs`: `compute_cvv` → `CvvTrace` — golden vectors 1–3, every stage asserted against §5.4.
+4. [x] `cvv.rs` + `decimalize.rs`: `compute_cvv` → `CvvTrace` — golden vectors 1–3, every stage asserted against §5.4.
 5. [ ] `avalanche.rs`: mutations, Hamming distance, parity helpers — vectors 4–5, property 12.
 6. [ ] `oracle.rs`: mock issuer, modes, token bucket — property 13.
 7. [ ] `tests/` integration tests against the public library API; `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check` all clean in your terminal.

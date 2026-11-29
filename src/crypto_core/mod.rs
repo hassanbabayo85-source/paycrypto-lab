@@ -10,6 +10,8 @@ pub mod luhn;
 pub mod oracle;
 pub mod types;
 
+pub use cvv::{CvvTrace, compute_cvv};
+pub use decimalize::{Decimalization, decimalize};
 pub use error::CryptoError;
 pub use luhn::{
     DigitString, LuhnDigit, LuhnTrace, generate_sandbox_pan, luhn_check_digit, luhn_trace,
