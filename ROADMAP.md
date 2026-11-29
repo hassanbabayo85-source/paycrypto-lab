@@ -54,7 +54,7 @@ Milestones, each verified in your terminal and committed:
 3. [x] `luhn.rs`: check, trace, check digit, sandbox PAN generation with rejection sampling — Luhn worked examples and properties (items 10–11).
 4. [x] `cvv.rs` + `decimalize.rs`: `compute_cvv` → `CvvTrace` — golden vectors 1–3, every stage asserted against §5.4.
 5. [x] `avalanche.rs`: mutations, Hamming distance, parity helpers — vectors 4–5, property 12.
-6. [ ] `oracle.rs`: mock issuer, modes, token bucket — property 13.
+6. [x] `oracle.rs`: mock issuer, modes, token bucket — property 13.
 7. [ ] `tests/` integration tests against the public library API; `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check` all clean in your terminal.
 
 **Exit criteria:** all golden vectors and the §9 matrix pass natively; no lint suppressions in `crypto_core`; `crypto_core` imports nothing outside `core`/`alloc`/`des`/`cipher`/`hex`.
