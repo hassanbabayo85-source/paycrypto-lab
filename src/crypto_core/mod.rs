@@ -21,4 +21,9 @@ pub use luhn::{
     DigitString, LuhnDigit, LuhnTrace, generate_sandbox_pan, luhn_check_digit, luhn_trace,
     luhn_valid,
 };
+pub use oracle::{
+    DEFAULT_BUCKET_CAPACITY, DEFAULT_REFILL_INTERVAL_MS, MockOracle, ORACLE_CVK_HEX,
+    ORACLE_RECORD_PANS, ORACLE_SERVICE_CODE, OracleMode, OracleOutcome, OracleReason,
+    OracleResponse, TokenBucket,
+};
 pub use types::{Cvk, Expiry, LuhnPan, Pan16, ServiceCode, TestBin};
