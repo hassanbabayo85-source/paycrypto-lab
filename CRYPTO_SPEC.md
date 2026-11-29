@@ -179,7 +179,7 @@ Base: PAN `4242424242424242`, expiry `2812`, service `000`, CVK `0123456789ABCDE
 | **CVK bit 126** (last hex digit `0`→`2`, key `…76543212`) | `FA3B3DAB43296CDF` | `334` | **30 / 64 (46.875 %)** | **[P] [R]** |
 | CVK bit 127 (last hex digit `0`→`1`, key `…76543211`) | `B9FB4F711F1B6560` | `947` | **0 / 64 (0 %)** | **[P] [R]** — parity bit, no effect |
 | All 16 CVK parity bits, one at a time | unchanged | `947` | 0 | **[P]** |
-| PAN last digit `2`→`3` (`4242424242424243`, not Luhn-valid) | `FFFEBE48BC3E4F6C` | `483` | 26 / 64 (40.625 %) | **[P]** |
+| PAN last digit `2`→`3` (`4242424242424243`, not Luhn-valid) | `FFFEBE48BC3E4F6C` | `483` | 26 / 64 (40.625 %) | **[P] [R]** |
 
 > **Correction to the brief.** The brief's avalanche check ("last hex digit of `TEST_CVK` from `0` to `1` must mutate the ciphertext and produce a different CVV2") **fails by design of DES**: that change flips a parity bit. The mutation to assert instead is bit 126 above (`0`→`2`), with bit 127 as the explicit "no effect" counter-example.
 
