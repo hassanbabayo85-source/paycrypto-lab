@@ -223,7 +223,7 @@ Constructing a bucket with `capacity == 0` or `refill_interval_ms == 0` returns 
 |---------|-------------|
 | `InvalidKeyLength { expected_hex: 32, actual }` | CVK is not exactly 32 characters |
 | `NonHexKey { position }` | a CVK character is not `[0-9A-Fa-f]` (first offender) |
-| `InvalidPanLength { expected, actual }` | PAN length wrong (16 for `Pan16`, 12–19 for `LuhnPan`) |
+| `InvalidPanLength { min, max, actual }` | PAN length wrong (16 for `Pan16`, 12–19 for `LuhnPan`) |
 | `NonNumericPan { position }` | a PAN character is not an ASCII digit |
 | `InvalidExpiryLength { actual }` / `NonNumericExpiry { position }` / `InvalidExpiryMonth` | expiry is not 4 digits / has a non-digit / month outside 01–12 |
 | `InvalidServiceCode` | not exactly 3 ASCII digits |

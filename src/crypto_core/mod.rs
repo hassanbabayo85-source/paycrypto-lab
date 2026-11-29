@@ -8,3 +8,7 @@ pub mod decimalize;
 pub mod error;
 pub mod luhn;
 pub mod oracle;
+pub mod types;
+
+pub use error::CryptoError;
+pub use types::{Cvk, Expiry, LuhnPan, Pan16, ServiceCode, TestBin};

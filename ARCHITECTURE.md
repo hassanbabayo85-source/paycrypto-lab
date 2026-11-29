@@ -80,6 +80,7 @@ paycrypto-lab/
 │   ├── crypto_core/           # PURE. No leptos, web-sys, js-sys, getrandom, clocks.
 │   │   ├── mod.rs
 │   │   ├── error.rs           # CryptoError
+│   │   ├── types.rs           # validated newtypes: Pan16, LuhnPan, Expiry, ServiceCode, Cvk, TestBin
 │   │   ├── luhn.rs            # parse, trace, check digit, sandbox PAN generation
 │   │   ├── cvv.rs             # newtypes + compute_cvv -> CvvTrace
 │   │   ├── decimalize.rs      # Step 4

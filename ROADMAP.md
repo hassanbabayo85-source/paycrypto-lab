@@ -49,8 +49,8 @@ The budget is a proposal of about 5× the Leptos baseline, a guard against accid
 
 Milestones, each verified in your terminal and committed:
 
-1. [ ] Repository bootstrap: `git init`, local Git identity configured and verified, Phase 0 files committed, `src/lib.rs` + empty module skeleton compiling.
-2. [ ] `error.rs` (`CryptoError`) and the validated newtypes with the §2 check order — error-path tests (spec §9 items 6–9).
+1. [x] Repository bootstrap: `git init`, local Git identity configured and verified, Phase 0 files committed, `src/lib.rs` + empty module skeleton compiling.
+2. [x] `error.rs` (`CryptoError`) and the validated newtypes with the §2 check order — error-path tests (spec §9 items 6–9).
 3. [ ] `luhn.rs`: check, trace, check digit, sandbox PAN generation with rejection sampling — Luhn worked examples and properties (items 10–11).
 4. [ ] `cvv.rs` + `decimalize.rs`: `compute_cvv` → `CvvTrace` — golden vectors 1–3, every stage asserted against §5.4.
 5. [ ] `avalanche.rs`: mutations, Hamming distance, parity helpers — vectors 4–5, property 12.
