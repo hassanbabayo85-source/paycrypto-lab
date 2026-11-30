@@ -78,7 +78,7 @@ Milestones, each verified in your terminal and committed:
 
 ## Phase 3 — PWA, production build, Netlify
 
-1. [ ] `public/manifest.json`, icons (192, 512, maskable 512, apple-touch), `public/register-sw.js`, `public/boot.js`.
+1. [x] `public/manifest.json`, icons (192, 512, maskable 512, apple-touch), `public/register-sw.js`, `public/boot.js`.
 2. [ ] `tools/postbuild` standalone package with an empty `[workspace]` table (std + `sha2`): reads `TRUNK_STAGING_DIR`, builds the precache manifest and `BUILD_ID`, renders `sw.js` from `sw.template.js`, and **fails the build** on an inline `<script>` body, a `style="` attribute, or a missing precache file. Enable the commented `[[hooks]]` block in `Trunk.toml`.
 3. [ ] `trunk build --release --locked` clean; `dist/` inspected (hashed names present, `sw.js` stamped, no inline script).
 4. [ ] Offline test: serve `dist/` locally, load once online, then DevTools → Offline → reload; confirm the shell, WASM and all four modules work. Deploy a second build and confirm the old cache is removed and the new build activates on next launch (D3).
