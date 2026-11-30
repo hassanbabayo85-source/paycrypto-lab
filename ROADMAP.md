@@ -67,7 +67,7 @@ Milestones, each verified in your terminal and committed:
 2. [x] App shell, tab navigation, persistent banner *"Local Cryptographic Sandbox — Synthetic Test Data Only."*
 3. [x] Luhn Inspector + Sandbox PAN Generator with the step-by-step table (digit positions, doubled values, `-9` adjustments, sum, check digit).
 4. [x] CVV / HSM Simulator showing every stage (data block, Block 1/2, Steps 1–4), D2 test-BIN allowlist on the base PAN.
-5. [ ] Avalanche Lab: bit grid with parity bits marked, side-by-side Step 3, Hamming bits and %, CVV2 shift, and the parity-bit explanation.
+5. [x] Avalanche Lab: bit grid with parity bits marked, side-by-side Step 3, Hamming bits and %, CVV2 shift, and the parity-bit explanation.
 6. [ ] Mock Payment Oracle: Vulnerable vs Hardened modes, attacker view vs instructor/metrics view, limiter shown as demonstration-only.
 7. [ ] Accessibility and mobile pass: labels, `aria-live`, `role="alert"`, ≥ 44 px targets, reduced motion; tested on a real phone via `trunk serve --address 0.0.0.0`.
 8. [ ] Guardrail grep clean: no "Card Generator", "Free Trial Bypass" or "ATM Hack" anywhere (source, HTML, manifest, strings, filenames); no `style="` and no `inner_html` in `src/`.
