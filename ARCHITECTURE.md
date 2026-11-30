@@ -226,12 +226,12 @@ Luhn:   RwSignal<String> -> Memo<LuhnTrace>              entropy::fill() only on
 
 **Problem.** Hashed names (`<name>-<hash>.js`, `..._bg.wasm`, `<name>-<hash>.css`) change every build, so `sw.js` cannot hard-code them. Also, a browser only installs a new service worker when `sw.js` itself changes byte-for-byte, so a static `sw.js` would never update.
 
-**Design (primary): build-time stamping.** A `post_build` hook (`tools/postbuild`, Phase 3) runs after Trunk writes the HTML to staging and before staging replaces `dist/`, so it operates on `TRUNK_STAGING_DIR`. It:
+**Design (primary): build-time stamping.** A `post_build` hook (`tools/postbuild`, Phase 3) runs after Trunk writes the HTML to staging and before staging replaces `dist/`, so it operates on `TRUNK_STAGING_DIR`. The hook runs it with `cargo run --locked`. In a **debug** build it only writes an inert `sw.js` that caches nothing, and skips every check below, so a dev server does not serve stale cached builds. In a **release** build it:
 
-1. Enumerates every staged file and URL-encodes the list as the **precache manifest** — hashed JS/WASM/CSS, `index.html`, `boot.js`, `manifest.json`, `register-sw.js`, icons. Nothing is guessed from a filename pattern.
-2. Computes `BUILD_ID` = SHA-256 over the sorted `(path, file-hash)` pairs, truncated for readability.
+1. Enumerates every staged file except `sw.js` and hidden entries (names starting with `.`, such as `.trunk-lock`), and URL-encodes the list as the **precache manifest** — hashed JS/WASM/CSS, `index.html`, `boot.js`, `manifest.json`, `register-sw.js`, icons. Nothing is guessed from a filename pattern.
+2. Computes `BUILD_ID` = SHA-256 over the `(path, file-hash)` pairs of those files in sorted order, followed by `tools/postbuild/sw.template.js` and `netlify.toml`, truncated for readability. A change to the worker logic or the response headers therefore creates a new cache.
 3. Renders `sw.js` from `sw.template.js` with the manifest and `BUILD_ID` substituted, so `sw.js` differs on every real change and the browser detects the update.
-4. **Fails the build** if staged `index.html` contains an inline `<script>` body or any `style="` attribute (a hard CSP regression check), or if any listed file is missing.
+4. **Fails the build** (a hard CSP regression check) if staged `index.html` contains an inline script, an inline `<style>` element, a `style` attribute (quoted or not) or an inline event handler (an attribute starting with `on`), or has unterminated markup. It also fails if a required file or a file referenced by `index.html` is missing.
 
 **`sw.js` behaviour:**
 
