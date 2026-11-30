@@ -304,3 +304,51 @@ body {
   font-weight: 700;
   letter-spacing: 0.2em;
 }
+
+/* avalanche-module-styles */
+.bitgrid {
+  margin-top: 0.5rem;
+}
+
+.bit-row {
+  display: grid;
+  grid-template-columns: 2.25rem repeat(8, minmax(0, 1fr));
+  gap: 0.2rem;
+  align-items: center;
+  margin-top: 0.2rem;
+}
+
+.bit-label {
+  font-size: 0.75rem;
+}
+
+.bit {
+  min-height: 44px;
+  min-width: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.bit.parity {
+  border-style: dashed;
+  border-width: 2px;
+  color: var(--muted);
+}
+
+.bit.selected {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+.bit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

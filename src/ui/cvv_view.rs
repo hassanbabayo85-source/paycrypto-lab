@@ -21,7 +21,7 @@ fn strip_display(s: &str) -> String {
 }
 
 /// Uppercase hex of the bytes, grouped per byte.
-fn group_hex(bytes: &[u8]) -> String {
+pub(crate) fn group_hex(bytes: &[u8]) -> String {
     bytes
         .iter()
         .map(|b| format!("{b:02X}"))
