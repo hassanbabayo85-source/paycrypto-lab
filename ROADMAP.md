@@ -32,16 +32,16 @@ Run on your machine (Ubuntu; rustc 1.99.1, Trunk 0.22.2, wasm-opt 131) in a scra
 - [x] Release `.wasm` size recorded: **50,091 B raw / 21,051 B gzip** (hello-world)
 - [x] Native `cargo clippy --all-targets -- -D warnings` clean with a `#[component]`
 
-### Size budget (provisional, enforced in Phase 3)
+### Size budget (ratcheted at the end of Phase 2, enforced in Phase 3)
 
 Measured on the `.wasm` only (`dist/*_bg.wasm`, `trunk build --release`):
 
 | | Baseline (hello-world) | Budget (full app) |
 |---|---|---|
-| raw | 50,091 B | **≤ 250 KB** (250,000 B) |
-| gzip -9 | 21,051 B | **≤ 100 KB** (100,000 B) |
+| raw | 50,091 B | **≤ 360 KB** (360,000 B) |
+| gzip -9 | 21,051 B | **≤ 148 KB** (148,000 B) |
 
-The budget is a proposal of about 5× the Leptos baseline, a guard against accidental bloat rather than a measurement of the finished app. Re-measure at the end of Phase 2 and ratchet it down to roughly 1.25× the real size.
+The Phase 2 measurement of the finished app was 286,621 B raw / 118,177 B gzip -9 (release build, all four modules). The budget is that size times about 1.25, rounded up, as a guard against accidental bloat. The original provisional limits (250,000 B raw / 100,000 B gzip) were a guess of about 5× the hello-world baseline and were exceeded by the real app.
 
 ---
 
@@ -70,7 +70,7 @@ Milestones, each verified in your terminal and committed:
 5. [x] Avalanche Lab: bit grid with parity bits marked, side-by-side Step 3, Hamming bits and %, CVV2 shift, and the parity-bit explanation.
 6. [x] Mock Payment Oracle: Vulnerable vs Hardened modes, attacker view vs instructor/metrics view, limiter shown as demonstration-only.
 7. [x] Accessibility and mobile pass: labels, `aria-live`, `role="alert"`, ≥ 44 px targets, reduced motion; tested on a real phone via `trunk serve --address 0.0.0.0`.
-8. [ ] Guardrail grep clean: no "Card Generator", "Free Trial Bypass" or "ATM Hack" anywhere (source, HTML, manifest, strings, filenames); no `style="` and no `inner_html` in `src/`.
+8. [x] Guardrail grep clean: no "Card Generator", "Free Trial Bypass" or "ATM Hack" anywhere (source, HTML, manifest, strings, filenames); no `style="` and no `inner_html` in `src/`.
 
 **Exit criteria:** dev build works; every UI error path shows an inline typed error; native tests and clippy still clean.
 
