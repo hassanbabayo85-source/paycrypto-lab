@@ -1,5 +1,10 @@
 //! Application shell: banner, tab bar and the active module panel.
+//!
+//! Tabs follow the WAI-ARIA tabs pattern with manual activation: a roving `tabindex`,
+//! Left/Right/Home/End move focus only, and Enter or Space (the button's native click)
+//! activates. Arrowing across tabs therefore never rebuilds a module or resets its state.
 
+use leptos::html::Button;
 use leptos::prelude::*;
 
 use crate::ui::avalanche_view::AvalancheView;
@@ -40,11 +45,29 @@ impl Tab {
             Self::Oracle => "tab-oracle",
         }
     }
+
+    /// Position of this tab in `Tab::ALL`.
+    fn position(self) -> usize {
+        Self::ALL.iter().position(|t| *t == self).unwrap_or(0)
+    }
+}
+
+/// Index of the tab to focus for a key press on tab `here`, or `None` for other keys.
+fn target_index(key: &str, here: usize) -> Option<usize> {
+    let last = Tab::ALL.len().saturating_sub(1);
+    match key {
+        "ArrowRight" => Some(if here >= last { 0 } else { here + 1 }),
+        "ArrowLeft" => Some(if here == 0 { last } else { here - 1 }),
+        "Home" => Some(0),
+        "End" => Some(last),
+        _ => None,
+    }
 }
 
 #[component]
 pub fn App() -> impl IntoView {
     let active = RwSignal::new(Tab::Luhn);
+    let refs: [NodeRef<Button>; 4] = core::array::from_fn(|_| NodeRef::new());
 
     view! {
         <Banner />
@@ -53,18 +76,32 @@ pub fn App() -> impl IntoView {
             <div class="tabbar" role="tablist" aria-label="Sandbox modules">
                 {Tab::ALL
                     .into_iter()
-                    .map(|tab| {
+                    .enumerate()
+                    .map(|(i, tab)| {
+                        let node = refs.get(i).copied().unwrap_or_else(NodeRef::new);
                         view! {
                             <button
                                 type="button"
                                 role="tab"
                                 class="tab"
                                 id=tab.dom_id()
+                                node_ref=node
                                 aria-controls="panel"
                                 aria-selected=move || {
                                     if active.get() == tab { "true" } else { "false" }
                                 }
+                                tabindex=move || if active.get() == tab { "0" } else { "-1" }
                                 on:click=move |_| active.set(tab)
+                                on:keydown=move |ev| {
+                                    let Some(target) = target_index(&ev.key(), tab.position())
+                                    else {
+                                        return;
+                                    };
+                                    ev.prevent_default();
+                                    if let Some(el) = refs.get(target).and_then(|n| n.get()) {
+                                        let _ = el.focus();
+                                    }
+                                }
                             >
                                 {tab.label()}
                             </button>
