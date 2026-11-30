@@ -40,13 +40,13 @@ open = false
 [clean]
 cargo = false
 
-# --- Phase 3 only: DO NOT enable before tools/postbuild exists (ROADMAP.md, Phase 3) ---
+# --- post_build hook: tools/postbuild (ARCHITECTURE.md section 7.3) ---
 # The tool stamps sw.js with the real content-hashed asset list + a build id, and fails the
 # build if the staged index.html contains an inline script or a style="" attribute.
 # post_build runs after the HTML is written to staging and before staging replaces dist,
 # so the tool must read and write TRUNK_STAGING_DIR (not TRUNK_DIST_DIR).
 #
-# [[hooks]]
-# stage = "post_build"
-# command = "cargo"
-# command_arguments = ["run", "--quiet", "--release", "--manifest-path", "tools/postbuild/Cargo.toml"]
+[[hooks]]
+stage = "post_build"
+command = "cargo"
+command_arguments = ["run", "--quiet", "--release", "--locked", "--manifest-path", "tools/postbuild/Cargo.toml"]
