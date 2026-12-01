@@ -20,13 +20,13 @@ no_sri = false
 # attribute order.
 minify = "on_release"
 inject_scripts = true
-# Replace Trunk's default INLINE module bootstrap with an external script, so the Netlify
+# Replace Trunk's default INLINE module bootstrap with an external script, so the
 # CSP never needs 'unsafe-inline' or a per-build hash. Trunk documents {base}, {js} and
 # {wasm} as the supported placeholders. public/boot.js (static, copied via rel="copy-file")
 # reads data-js / data-wasm, dynamically imports the hashed JS module and initialises the
 # hashed .wasm. Verified at Gate G1: Trunk applies it and boot.js initialises the app.
 pattern_script = '<script type="module" src="{base}boot.js" data-js="{base}{js}" data-wasm="{base}{wasm}"></script>'
-# A per-request CSP nonce is impossible on static Netlify hosting; do not enable.
+# A per-request CSP nonce is impossible on static hosting; do not enable.
 create_nonce = false
 
 [watch]

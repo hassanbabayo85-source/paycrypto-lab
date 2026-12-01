@@ -14,6 +14,7 @@ Working agreement for every phase (from your standing workflow):
 - [x] `Cargo.toml`, `clippy.toml`, `Trunk.toml`, `netlify.toml`
 - [x] Independent verification of golden CVV2 vectors (Python + native Rust with the pinned crates)
 - [x] Dependency resolution and native build/test with the pinned versions; Trunk config accepted by `trunk config show`; `netlify.toml` parses
+- Note: `netlify.toml` was removed in `b2b0286`; deployment now uses Docker and nginx (see Phase 3).
 - [x] **Your review** (approved with the 3 adjustments + D6 change, 2026-11-29): findings F1–F6, decisions D1–D6 (ARCHITECTURE.md §0), the corrected avalanche vector (CRYPTO_SPEC.md §6.4), and the locked invariants below. Originally: findings F1–F6 and decisions D1–D6 (ARCHITECTURE.md §0), the corrected avalanche vector (CRYPTO_SPEC.md §6.4), and the locked invariants below.
 
 **Locked invariants (change only by explicit agreement):** test BINs only · 100 % client-side, zero network, zero persistence · `crypto_core` pure and free of browser/entropy/clock dependencies · no `unwrap`/panic in library or UI input paths (lint-enforced) · no inline scripts or inline styles (CSP-enforced) · exact dependency pins · every golden vector and error path covered by native tests.
@@ -83,18 +84,18 @@ Milestones, each verified in your terminal and committed:
 3. [x] Synthetic Test Card Builder preview in the Luhn tab (`63f171c`).
 4. [x] "Open in CVV tab" (`4ecccc1`).
 5. [x] App and card visual polish (`8815767`).
-6. [ ] Wrap-up: favicon link [x] (`2bcf14e`), manifest `lang` [x] (`35c0020`), docs alignment (this commit), real-phone layout check, release build and size re-measure, offline test part 2 (Phase 3 item 4).
+6. [x] Wrap-up: favicon link [x] (`2bcf14e`), manifest `lang` [x] (`35c0020`), docs alignment [x] (`e2362be`), real-phone layout check skipped for now (to be done on an HTTPS host), release build and size re-measure [x] (303,426 B raw / 124,577 B gzip -9 from the Docker image), offline test part 2 [x] (Phase 3 item 4).
 
 ---
 
-## Phase 3 — PWA, production build, Netlify
+## Phase 3 — PWA, production build, Docker and nginx
 
 1. [x] `public/manifest.json`, icons (192, 512, maskable 512, apple-touch), `public/register-sw.js`, `public/boot.js`; `index.html` links the manifest, a favicon (`icon-192.png`) and the apple-touch icon.
 2. [x] `tools/postbuild` standalone package with an empty `[workspace]` table (std + `sha2`): reads `TRUNK_STAGING_DIR`, builds the precache manifest and `BUILD_ID`, renders `sw.js` from `sw.template.js`, and **fails the build** on an inline `<script>` body, a `style="` attribute, or a missing precache file. The `[[hooks]]` block in `Trunk.toml` is enabled.
 3. [x] `trunk build --release --locked` clean; `dist/` inspected (hashed names present, `sw.js` stamped, no inline script).
-4. [ ] Offline test: serve `dist/` locally, load once online, then DevTools → Offline → reload; confirm the shell, WASM and all four modules work. Deploy a second build and confirm the old cache is removed and the new build activates on next launch (D3).
-5. [ ] Lighthouse PWA/installability check; install the app on a phone and confirm standalone launch.
-6. [ ] Netlify deploy of `dist/` (preview first). Check the response headers match `netlify.toml` and the browser console shows **no CSP violations**; verify `application/wasm` is served for the `.wasm` file.
+4. [x] Offline test: serve `dist/` locally, load once online, then DevTools → Offline → reload; confirm the shell, WASM and all four modules work. Deploy a second build and confirm the old cache is removed and the new build activates on next launch (D3). Verified on the Docker image served at http://localhost:4173 (build `12a176aee86e22ab`): 11-entry cache, old cache removed, new build active, shell, WASM and all four modules (including the test card and Open in CVV tab) work offline, no console errors or CSP violations. Not observed: the new worker waiting while an old tab stays open, because no tab of that origin was open.
+5. [ ] Lighthouse PWA/installability check; install the app on a phone and confirm standalone launch. (Waits for an HTTPS host.)
+6. [ ] Public deployment of the Docker image behind HTTPS (host not decided; for example a VPS behind a TLS reverse proxy). Check the headers match `nginx.conf`, there are no CSP violations, and `.wasm` is served as `application/wasm`. Local container checks (headers, MIME, 404/405/400, gzip, no `.trunk-lock`) already passed on 127.0.0.1:4173.
 7. [ ] Final review against the locked invariants; tag `v0.1.0`.
 
 **Exit criteria:** works fully offline after first load; no CSP violations; golden vectors still pass; size within the budget in "Size budget" above.

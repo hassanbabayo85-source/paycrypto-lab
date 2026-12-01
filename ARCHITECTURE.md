@@ -1,7 +1,7 @@
 # PayCrypto Lab — Architecture Blueprint (Phase 0)
 
 **PayCrypto Lab — Payment Cryptography & HSM Sandbox**
-Crate / project name: `paycrypto-lab`. Pure Rust + Leptos 0.8 (CSR/WASM), bundled with Trunk 0.22, deployed as static `dist/` to Netlify.
+Crate / project name: `paycrypto-lab`. Pure Rust + Leptos 0.8 (CSR/WASM), bundled with Trunk 0.22, deployed as a static `dist/` directory served by nginx in a hardened Docker container.
 
 Status: **Phase 0 — documentation only. No application source exists yet.** Nothing in this file is implemented; it is the contract Phase 1–3 will be built against.
 
@@ -30,7 +30,7 @@ Run on your machine (rustc 1.99.1, Trunk 0.22.2, binaryen/wasm-opt 131) with a s
 - **Finding G1-a (fixed):** `strip = true` removed the wasm `target_features` section, so `wasm-opt` rejected rustc's bulk-memory output. `Cargo.toml` now uses `strip = "debuginfo"`.
 - **Finding G1-b (constraint for Phase 3):** `minify = "on_release"` emits unquoted, reordered attributes (`<script data-js=/... data-wasm=/... src=/boot.js type=module>`). The `tools/postbuild` HTML checks must parse tolerantly and must not rely on quoted `style="` or attribute order.
 - **Measured baseline:** hello-world release `.wasm` = 50,091 bytes raw / 21,051 bytes gzip. Budget: see ROADMAP.md "Size budget".
-- **Still unverified:** Netlify serving the header set exactly as written (checked only at first deploy); service worker and offline behaviour (Phase 3).
+- **Originally unverified at G1, since checked:** the served header set and the offline behaviour were verified against the Docker/nginx image (section 7.5) and offline test part 2 (ROADMAP Phase 3 item 4). HTTPS-only checks (installability, phone install, public deployment) are still pending.
 
 ### 0.3 Decisions I need from you at review
 
@@ -64,7 +64,10 @@ paycrypto-lab/
 ├── Cargo.lock                 # committed (application, not a library)
 ├── clippy.toml                # test-only allowances for unwrap/panic/indexing
 ├── Trunk.toml                 # (Phase 0 deliverable)
-├── netlify.toml               # (Phase 0 deliverable)
+├── nginx.conf                 # hardened static server config and security headers; see §7.5
+├── Dockerfile                 # multi-stage build: Trunk release build, then unprivileged nginx
+├── .dockerignore              # keeps .git, target and dist out of the build context
+├── docker-compose.yml         # local run on 127.0.0.1:4173 (read-only, no capabilities)
 ├── index.html                 # Trunk entry (manifest, favicon, apple-touch-icon); see §7.1
 ├── ARCHITECTURE.md  CRYPTO_SPEC.md  ROADMAP.md
 ├── public/
@@ -164,7 +167,7 @@ Card:   RwSignal<Option<TestCard>>                       entropy::fill() + date:
 - `entropy::fill`, `date::current_year` and `clock::now_ms` are the only effects, and are called from event handlers, never from memos.
 - The test card builder lives in the Luhn tab. "Send to inspector" writes the card's PAN into the inspector's signal.
 - "Open in CVV tab" passes PAN and expiry through a one-time `RwSignal<Option<CvvPrefill>>` owned by `App`. A callback stores the value, activates the CVV tab, then focuses its tab button. `CvvView` takes the value once on creation, so a later manual visit starts from the defaults. Props and a callback are used instead of context so the order of those three steps is deterministic.
-- No router: a single page with a tab bar (`Luhn`, `CVV`, `Avalanche`, `Oracle`). This removes any need for Netlify redirect rules.
+- No router: a single page with a tab bar (`Luhn`, `CVV`, `Avalanche`, `Oracle`). This removes any need for redirect rules; the nginx configuration has no SPA fallback.
 
 ---
 
@@ -235,7 +238,7 @@ The favicon is the already-copied, already-precached 192 px icon, so it needs no
 <script type="module" src="/boot.js" data-js="/<hashed>.js" data-wasm="/<hashed>_bg.wasm"></script>
 ```
 
-`public/boot.js` (static, ~5 lines) finds that tag, `import()`s `data-js`, calls the module's default `init({ module_or_path: data-wasm })`, and dispatches `TrunkApplicationStarted`. It never changes between builds; only the data attributes do. This is what lets `netlify.toml` carry a fixed, strict CSP. Gate G1 confirms the emitted tag and the bindgen module shape; if `pattern_script` misbehaves, the fallback is a `post_build` tool that writes `boot.js` with the names baked in (same CSP outcome).
+`public/boot.js` (static, ~5 lines) finds that tag, `import()`s `data-js`, calls the module's default `init({ module_or_path: data-wasm })`, and dispatches `TrunkApplicationStarted`. It never changes between builds; only the data attributes do. This is what lets `nginx.conf` carry a fixed, strict CSP. Gate G1 confirms the emitted tag and the bindgen module shape; if `pattern_script` misbehaves, the fallback is a `post_build` tool that writes `boot.js` with the names baked in (same CSP outcome).
 
 ### 7.3 Service worker and content-hashed filenames
 
@@ -244,7 +247,7 @@ The favicon is the already-copied, already-precached 192 px icon, so it needs no
 **Design (primary): build-time stamping.** A `post_build` hook (`tools/postbuild`, Phase 3) runs after Trunk writes the HTML to staging and before staging replaces `dist/`, so it operates on `TRUNK_STAGING_DIR`. The hook runs it with `cargo run --locked`. In a **debug** build it only writes an inert `sw.js` that caches nothing, and skips every check below, so a dev server does not serve stale cached builds. In a **release** build it:
 
 1. Enumerates every staged file except `sw.js` and hidden entries (names starting with `.`, such as `.trunk-lock`), and URL-encodes the list as the **precache manifest** — hashed JS/WASM/CSS, `index.html`, `boot.js`, `manifest.json`, `register-sw.js`, icons. Nothing is guessed from a filename pattern.
-2. Computes `BUILD_ID` = SHA-256 over the `(path, file-hash)` pairs of those files in sorted order, followed by `tools/postbuild/sw.template.js` and `netlify.toml`, truncated for readability. A change to the worker logic or the response headers therefore creates a new cache.
+2. Computes `BUILD_ID` = SHA-256 over the `(path, file-hash)` pairs of those files in sorted order, followed by `tools/postbuild/sw.template.js` and `nginx.conf`, truncated for readability. A change to the worker logic or the response headers therefore creates a new cache.
 3. Renders `sw.js` from `sw.template.js` with the manifest and `BUILD_ID` substituted, so `sw.js` differs on every real change and the browser detects the update.
 4. **Fails the build** (a hard CSP regression check) if staged `index.html` contains an inline script, an inline `<style>` element, a `style` attribute (quoted or not) or an inline event handler (an attribute starting with `on`), or has unterminated markup. It also fails if a required file or a file referenced by `index.html` is missing.
 
@@ -261,9 +264,22 @@ The favicon is the already-copied, already-precached 192 px icon, so it needs no
 
 `name` *PayCrypto Lab*; `short_name` *PayCrypto*; `description` stating educational/synthetic-data purpose; `start_url` `/`; `scope` `/`; `display` `standalone`; `background_color`/`theme_color` `#0b0f14`; `lang` `en`; icons 192, 512, and a maskable 512 (plus `apple-touch-icon` for iOS). The short names keep the home-screen label readable on phones. No forbidden phrasing.
 
-### 7.5 Netlify
+### 7.5 Docker and nginx
 
-`netlify.toml` publishes `dist/` with no build command and sets: a strict CSP (`default-src 'none'`, `script-src 'self' 'wasm-unsafe-eval'`, `style-src 'self'`, `connect-src 'self'`, `manifest-src 'self'`, `worker-src 'self'`, `frame-ancestors 'none'`, `base-uri 'none'`, `form-action 'none'`, `object-src 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, plus `Permissions-Policy` and `Cross-Origin-Opener-Policy`/`Cross-Origin-Resource-Policy: same-origin`. All headers live in one `[[headers]]` rule for `/*` because Netlify's docs do not say how overlapping rules for the same header combine. `sw.js` gets its own `[[headers]]` rule with `Cache-Control: no-cache`; `index.html` keeps Netlify's default `max-age=0, must-revalidate`; immutable caching of hashed assets is deliberately omitted until real filenames are known (G1), since the service worker already serves them from cache.
+The production artifact is a Docker image defined by `Dockerfile`, `nginx.conf` and `docker-compose.yml`. Netlify was part of the original plan and its configuration was removed in `b2b0286`.
+
+**Build.** The Dockerfile has two stages. Stage 1 (`rust:1.99.1-slim-bookworm`, pinned by tag) installs Trunk 0.22.2, runs `trunk build --release --locked`, which runs the postbuild hook, and deletes `dist/.trunk-lock` so the lock file never ships. Stage 2 (`nginxinc/nginx-unprivileged:stable-alpine`, pinned by digest) serves `dist/` as a non-root user on port 8080. Binaryen 131 (`wasm-opt`) and wasm-bindgen 0.2.130 are installed with curl and pinned SHA-256 checks, because Trunk's own downloader gave up about 30 s into a slow download. The hashes are trust on first use, taken from a first download of each official release. The wasm-bindgen pin must follow `Cargo.lock`. The container build recompiles from source, so its WASM hash and `BUILD_ID` differ from a local build; the Docker build log contains no "downloading" lines, which shows Trunk used the installed tools.
+
+**Headers.** `nginx.conf` declares one strict header set at server level with `always`, so 404 and 405 responses carry it too: the CSP (`default-src 'none'`, `script-src 'self' 'wasm-unsafe-eval'`, `style-src 'self'`, `img-src 'self'`, `font-src 'self'`, `connect-src 'self'`, `manifest-src 'self'`, `worker-src 'self'`, `base-uri 'none'`, `form-action 'none'`, `frame-ancestors 'none'`, `object-src 'none'`, `upgrade-insecure-requests`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, and `Cross-Origin-Opener-Policy` and `Cross-Origin-Resource-Policy: same-origin`. No location block uses `add_header`, because nginx drops inherited `add_header` directives in a location that defines its own.
+
+**Static behaviour.** Hidden files such as `.trunk-lock` return 404. There is no SPA fallback and no redirect. Every file is served with `Cache-Control: no-cache` through `expires -1` (nginx also sends an `Expires` header), which is functionally equal to the old `max-age=0, must-revalidate` because revalidation is answered with 304; the service worker already serves the hashed assets from its cache. `sw.js` keeps all security headers and is never cached by the browser. `application/wasm` is declared explicitly so the MIME type never depends on the base image, and gzip is enabled for WASM, JavaScript, CSS, JSON and SVG.
+
+**Container.** `docker-compose.yml` runs the image with a read-only root filesystem, a tmpfs `/tmp`, all capabilities dropped, `no-new-privileges`, a `wget` healthcheck, and the port published only on `127.0.0.1:4173`. The container serves plain HTTP; TLS is expected from a future reverse proxy, and the HTTPS-dependent checks in ROADMAP Phase 3 wait for that host.
+
+**Known harmless leftovers.**
+- The base image's default `50x.html` is still reachable (200). It is not part of the app, the precache or `BUILD_ID`.
+- Startup prints a `duplicate extension "wasm"` warning (the base image's `mime.types` already maps it; the explicit mapping is kept on purpose) and a message that `default.conf` cannot be modified on a read-only filesystem.
+- A comment in `nginx.conf` still mentions `netlify.toml` as history. Editing it would change `BUILD_ID` and require a rebuild, so it was left as is.
 
 ---
 
@@ -272,4 +288,5 @@ The favicon is the already-copied, already-precached 192 px icon, so it needs no
 - Library tests: `cargo test` (native; no browser needed). Optional: `cargo nextest run`.
 - Lint: `cargo clippy --all-targets -- -D warnings`; format: `cargo fmt --check`.
 - Dev server: `trunk serve`. Production: `trunk build --release --locked` → `dist/`.
-- Size budget: baseline measured at G1 (50,091 B raw / 21,051 B gzip); limits in ROADMAP.md, enforced in Phase 3.
+- Size budget: measured from the Docker image build, 303,426 B raw / 124,577 B gzip -9, against limits of 360,000 B / 148,000 B (ROADMAP.md), enforced in Phase 3. The G1 hello-world baseline was 50,091 B raw / 21,051 B gzip.
+- Container: `docker compose up --build`, then open http://localhost:4173/.
