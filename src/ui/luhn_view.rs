@@ -6,6 +6,7 @@
 use leptos::prelude::*;
 
 use crate::crypto_core::{LuhnPan, LuhnTrace, luhn_trace};
+use crate::ui::cvv_view::CvvPrefill;
 use crate::ui::testcard_builder::TestCardBuilder;
 
 /// Verdict line plus the step-by-step table for a valid-format PAN.
@@ -66,7 +67,7 @@ fn trace_result(trace: &LuhnTrace) -> AnyView {
 }
 
 #[component]
-pub fn LuhnView() -> impl IntoView {
+pub fn LuhnView(on_open_cvv: Callback<CvvPrefill>) -> impl IntoView {
     let pan_text = RwSignal::new(String::new());
 
     // None = empty field; Some(Err) = format error; Some(Ok) = trace.
@@ -117,6 +118,6 @@ pub fn LuhnView() -> impl IntoView {
             </div>
         </div>
 
-        <TestCardBuilder pan_text=pan_text />
+        <TestCardBuilder pan_text=pan_text on_open_cvv=on_open_cvv />
     }
 }

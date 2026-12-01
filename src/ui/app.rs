@@ -9,7 +9,7 @@ use leptos::prelude::*;
 
 use crate::ui::avalanche_view::AvalancheView;
 use crate::ui::banner::Banner;
-use crate::ui::cvv_view::CvvView;
+use crate::ui::cvv_view::{CvvPrefill, CvvView};
 use crate::ui::luhn_view::LuhnView;
 use crate::ui::oracle_view::OracleView;
 
@@ -68,6 +68,15 @@ fn target_index(key: &str, here: usize) -> Option<usize> {
 pub fn App() -> impl IntoView {
     let active = RwSignal::new(Tab::Luhn);
     let refs: [NodeRef<Button>; 4] = core::array::from_fn(|_| NodeRef::new());
+    let prefill = RwSignal::new(None::<CvvPrefill>);
+    // Order matters: store the value, activate the CVV tab, then move focus to its button.
+    let open_cvv = Callback::new(move |handover: CvvPrefill| {
+        prefill.set(Some(handover));
+        active.set(Tab::Cvv);
+        if let Some(el) = refs.get(Tab::Cvv.position()).and_then(|n| n.get()) {
+            let _ = el.focus();
+        }
+    });
 
     view! {
         <Banner />
@@ -116,8 +125,8 @@ pub fn App() -> impl IntoView {
                 aria-labelledby=move || active.get().dom_id()
             >
                 {move || match active.get() {
-                    Tab::Luhn => view! { <LuhnView /> }.into_any(),
-                    Tab::Cvv => view! { <CvvView /> }.into_any(),
+                    Tab::Luhn => view! { <LuhnView on_open_cvv=open_cvv /> }.into_any(),
+                    Tab::Cvv => view! { <CvvView prefill=prefill /> }.into_any(),
                     Tab::Avalanche => view! { <AvalancheView /> }.into_any(),
                     Tab::Oracle => view! { <OracleView /> }.into_any(),
                 }}

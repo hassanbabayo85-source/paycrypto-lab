@@ -13,6 +13,13 @@ use crate::crypto_core::{
 /// Published public test key from the spec. Never a real key.
 const DEFAULT_CVK: &str = crate::crypto_core::types::PUBLIC_TEST_CVK_HEX;
 
+/// PAN and expiry handed over by the test card builder. Consumed once by `CvvView`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CvvPrefill {
+    pub pan: String,
+    pub expiry: String,
+}
+
 /// Remove display formatting (whitespace and hyphens). The core itself never trims.
 fn strip_display(s: &str) -> String {
     s.chars()
@@ -169,9 +176,14 @@ fn trace_view(t: &CvvTrace) -> AnyView {
 }
 
 #[component]
-pub fn CvvView() -> impl IntoView {
-    let pan_text = RwSignal::new(String::from("4242424242424242"));
-    let expiry_text = RwSignal::new(String::from("2812"));
+pub fn CvvView(prefill: RwSignal<Option<CvvPrefill>>) -> impl IntoView {
+    // Take the one-time handover value; a later manual visit starts from the defaults.
+    let (start_pan, start_expiry) = match prefill.try_update(Option::take).flatten() {
+        Some(p) => (p.pan, p.expiry),
+        None => (String::from("4242424242424242"), String::from("2812")),
+    };
+    let pan_text = RwSignal::new(start_pan);
+    let expiry_text = RwSignal::new(start_expiry);
     let svc_text = RwSignal::new(String::from("000"));
     let cvk_text = RwSignal::new(String::from(DEFAULT_CVK));
 

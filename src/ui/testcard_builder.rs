@@ -8,6 +8,7 @@ use leptos::prelude::*;
 use crate::crypto_core::testcard::{CVV1_SERVICE_CODE, CVV2_SERVICE_CODE};
 use crate::crypto_core::{PUBLIC_TEST_CVK_HEX, TestBin, TestCard, build_test_card};
 use crate::platform::{date, entropy};
+use crate::ui::cvv_view::CvvPrefill;
 
 /// Entropy bytes for the PAN digits (CRYPTO_SPEC.md section 3.3 recommends 64).
 const PAN_ENTROPY_BYTES: usize = 64;
@@ -71,7 +72,10 @@ fn card_view(card: &TestCard) -> AnyView {
 
 /// `pan_text` is the Luhn Inspector's input, filled by "Send to inspector".
 #[component]
-pub fn TestCardBuilder(pan_text: RwSignal<String>) -> impl IntoView {
+pub fn TestCardBuilder(
+    pan_text: RwSignal<String>,
+    on_open_cvv: Callback<CvvPrefill>,
+) -> impl IntoView {
     let bin = RwSignal::new(TestBin::Bin400000);
     let card = RwSignal::new(None::<TestCard>);
     let error = RwSignal::new(String::new());
@@ -127,13 +131,28 @@ pub fn TestCardBuilder(pan_text: RwSignal<String>) -> impl IntoView {
                     card.get()
                         .map(|c| {
                             let pan = c.pan.as_str().to_owned();
+                            let expiry = c.expiry.as_str().to_owned();
+                            let inspector_pan = pan.clone();
                             view! {
                                 <button
                                     type="button"
                                     class="button secondary"
-                                    on:click=move |_| pan_text.set(pan.clone())
+                                    on:click=move |_| pan_text.set(inspector_pan.clone())
                                 >
                                     "Send to inspector"
+                                </button>
+                                <button
+                                    type="button"
+                                    class="button secondary"
+                                    on:click=move |_| {
+                                        on_open_cvv
+                                            .run(CvvPrefill {
+                                                pan: pan.clone(),
+                                                expiry: expiry.clone(),
+                                            });
+                                    }
+                                >
+                                    "Open in CVV tab"
                                 </button>
                             }
                         })
