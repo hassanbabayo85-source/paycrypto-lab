@@ -13,7 +13,7 @@ use sha2::{Digest, Sha256};
 
 const SW_NAME: &str = "sw.js";
 const TEMPLATE_PATH: &str = "tools/postbuild/sw.template.js";
-const HEADERS_PATH: &str = "netlify.toml";
+const HEADERS_PATH: &str = "nginx.conf";
 const BUILD_ID_BYTES: usize = 8;
 const INERT_SW: &str = "// Development build: this service worker caches nothing.\n";
 const REQUIRED: [&str; 8] = [
