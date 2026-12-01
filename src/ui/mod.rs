@@ -6,3 +6,4 @@ pub mod banner;
 pub mod cvv_view;
 pub mod luhn_view;
 pub mod oracle_view;
+pub mod testcard_builder;

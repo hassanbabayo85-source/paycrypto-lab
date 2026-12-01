@@ -1,16 +1,12 @@
-//! Luhn Inspector and Sandbox PAN Generator (CRYPTO_SPEC.md section 3).
+//! Luhn Inspector (CRYPTO_SPEC.md section 3), followed by the test card builder.
 //!
 //! Raw text lives in signals; a memo parses it once into `LuhnPan` and runs the pure
-//! `luhn_trace`. The only effect, `entropy::fill`, runs in the Generate click handler and
-//! never in a memo. A failed fill is shown as a typed error; there is no weaker fallback.
+//! `luhn_trace`. This view has no effects; they live in `testcard_builder`.
 
 use leptos::prelude::*;
 
-use crate::crypto_core::{LuhnPan, LuhnTrace, TestBin, generate_sandbox_pan, luhn_trace};
-use crate::platform::entropy;
-
-/// Entropy bytes requested per generation (CRYPTO_SPEC.md section 3.3 recommends 64).
-const ENTROPY_BYTES: usize = 64;
+use crate::crypto_core::{LuhnPan, LuhnTrace, luhn_trace};
+use crate::ui::testcard_builder::TestCardBuilder;
 
 /// Verdict line plus the step-by-step table for a valid-format PAN.
 fn trace_result(trace: &LuhnTrace) -> AnyView {
@@ -72,9 +68,6 @@ fn trace_result(trace: &LuhnTrace) -> AnyView {
 #[component]
 pub fn LuhnView() -> impl IntoView {
     let pan_text = RwSignal::new(String::new());
-    let bin = RwSignal::new(TestBin::Bin400000);
-    let generated = RwSignal::new(None::<String>);
-    let gen_error = RwSignal::new(String::new());
 
     // None = empty field; Some(Err) = format error; Some(Ok) = trace.
     let parsed = Memo::new(move |_| {
@@ -124,72 +117,6 @@ pub fn LuhnView() -> impl IntoView {
             </div>
         </div>
 
-        <div class="module-section">
-            <h3>"Sandbox PAN Generator"</h3>
-            <label class="field-label" for="bin-select">"Test BIN"</label>
-            <select
-                id="bin-select"
-                class="field mono"
-                on:change=move |ev| {
-                    if let Ok(chosen) = TestBin::parse(&event_target_value(&ev)) {
-                        bin.set(chosen);
-                    }
-                }
-            >
-                {TestBin::ALL
-                    .into_iter()
-                    .map(|b| view! { <option value=b.as_str()>{b.as_str()}</option> })
-                    .collect_view()}
-            </select>
-            <div class="button-row">
-                <button
-                    type="button"
-                    class="button"
-                    on:click=move |_| {
-                        let mut buf = [0u8; ENTROPY_BYTES];
-                        let result = entropy::fill(&mut buf)
-                            .map_err(|e| e.to_string())
-                            .and_then(|()| {
-                                generate_sandbox_pan(bin.get_untracked(), &buf)
-                                    .map_err(|e| e.to_string())
-                            });
-                        match result {
-                            Ok(pan) => {
-                                generated.set(Some(pan.as_str().to_owned()));
-                                gen_error.set(String::new());
-                            }
-                            Err(message) => {
-                                generated.set(None);
-                                gen_error.set(message);
-                            }
-                        }
-                    }
-                >
-                    "Generate"
-                </button>
-                {move || {
-                    generated
-                        .get()
-                        .map(|pan| {
-                            view! {
-                                <button
-                                    type="button"
-                                    class="button secondary"
-                                    on:click=move |_| pan_text.set(pan.clone())
-                                >
-                                    "Send to inspector"
-                                </button>
-                            }
-                        })
-                }}
-            </div>
-            <div class="error" role="alert">{move || gen_error.get()}</div>
-            <p class="generated mono" aria-live="polite">
-                {move || {
-                    generated.get().unwrap_or_else(|| String::from("No PAN generated yet."))
-                }}
-            </p>
-            <p class="muted">"Synthetic number from a test BIN. It is not a real card."</p>
-        </div>
+        <TestCardBuilder pan_text=pan_text />
     }
 }
