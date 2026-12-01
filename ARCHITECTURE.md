@@ -47,7 +47,7 @@ Run on your machine (rustc 1.99.1, Trunk 0.22.2, binaryen/wasm-opt 131) with a s
 
 ## 1. Identity and compliance guardrails (non-negotiable)
 
-- **Names.** Project `paycrypto-lab`; UI/manifest title *PayCrypto Lab — Payment Cryptography & HSM Sandbox*; `short_name` *PayCrypto Lab*.
+- **Names.** Project `paycrypto-lab`; UI/manifest title *PayCrypto Lab*; `short_name` *PayCrypto*.
 - **Forbidden phrasing** anywhere in code, comments shipped to users, `index.html`, `manifest.json`, UI strings, file names: "Card Generator", "Free Trial Bypass", "ATM Hack". Enforced by a grep check over `src/`, `public/`, `style/` and `index.html` (the Phase 0 `.md` documents are excluded because they necessarily name the phrases they forbid), run at the end of Phase 2 and in Phase 3 CI/pre-commit (ROADMAP.md).
 - **Test BINs only** for built-in presets: `400000`, `424242`, `555555`, `408408`.
 - **Banner**, always visible, non-intrusive: *"Local Cryptographic Sandbox — Synthetic Test Data Only."*
@@ -65,7 +65,7 @@ paycrypto-lab/
 ├── clippy.toml                # test-only allowances for unwrap/panic/indexing
 ├── Trunk.toml                 # (Phase 0 deliverable)
 ├── netlify.toml               # (Phase 0 deliverable)
-├── index.html                 # Trunk entry; see §7.1
+├── index.html                 # Trunk entry (manifest, favicon, apple-touch-icon); see §7.1
 ├── ARCHITECTURE.md  CRYPTO_SPEC.md  ROADMAP.md
 ├── public/
 │   ├── boot.js                # external WASM bootstrap (copied, unhashed)
@@ -73,7 +73,7 @@ paycrypto-lab/
 │   ├── manifest.json          # PWA manifest (copied, unhashed)
 │   └── icons/                 # icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png
 ├── style/
-│   └── main.css               # mobile-first dark theme; classes only, no inline styles
+│   └── main.css               # mobile-first dark and light themes; classes only, no inline styles
 ├── src/
 │   ├── lib.rs                 # pub mod crypto_core; pub mod platform; pub mod ui;
 │   ├── main.rs                # mounts <App/>; the only place with a mount call
@@ -85,26 +85,31 @@ paycrypto-lab/
 │   │   ├── cvv.rs             # newtypes + compute_cvv -> CvvTrace
 │   │   ├── decimalize.rs      # Step 4
 │   │   ├── avalanche.rs       # mutations, Hamming distance, DES parity info
+│   │   ├── testcard.rs        # synthetic test card assembly, shared public test CVK
 │   │   └── oracle.rs          # mock issuer + token bucket (time injected)
 │   ├── platform/              # the ONLY code touching browser/OS facilities
 │   │   ├── mod.rs
 │   │   ├── entropy.rs         # getrandom -> bytes handed to crypto_core
+│   │   ├── date.rs            # UTC current year handed to the test card builder
 │   │   └── clock.rs           # monotonic now_ms handed to oracle
 │   └── ui/                    # Leptos components; consumes crypto_core + platform
 │       ├── mod.rs
 │       ├── app.rs             # shell, tab navigation, banner
 │       ├── banner.rs
 │       ├── luhn_view.rs
+│       ├── testcard_builder.rs # synthetic test card builder, shown in the Luhn tab
 │       ├── cvv_view.rs
 │       ├── avalanche_view.rs
-│       ├── oracle_view.rs
-│       └── components/        # hex_input.rs, stage_card.rs, bit_grid.rs, ...
+│       └── oracle_view.rs
 ├── tests/                     # native integration tests against the public lib API
 │   ├── golden_vectors.rs
 │   ├── error_paths.rs
 │   ├── luhn.rs
 │   ├── avalanche.rs
-│   └── oracle.rs
+│   ├── oracle.rs
+│   ├── platform.rs
+│   └── testcard.rs
+├── tools/make_icons.py        # generates the PWA icons in public/icons
 └── tools/postbuild/           # Phase 3 standalone package (std + sha2 only; empty [workspace])
     ├── Cargo.toml
     ├── src/main.rs            # stamps sw.js, lints staged HTML
@@ -123,7 +128,7 @@ paycrypto-lab/
 
 Rules and how they are enforced:
 
-1. **Determinism.** Everything in `crypto_core` is a pure function of its arguments. Randomness arrives as an `&[u8]` entropy buffer; time arrives as a `u64` millisecond value. This is what lets every invariant run under plain native `cargo test`.
+1. **Determinism.** Everything in `crypto_core` is a pure function of its arguments. Randomness arrives as an `&[u8]` entropy buffer; time arrives as a `u64` millisecond value, and the current year arrives as a `u16`. This is what lets every invariant run under plain native `cargo test`.
 2. **`no_std`-friendly.** `crypto_core` imports from `core`/`alloc` only. Enforced by `#![deny(clippy::std_instead_of_core, clippy::std_instead_of_alloc)]` in `crypto_core/mod.rs` (the lint keys were confirmed accepted by clippy on 1.97.0). The crate as a whole is a normal `std` crate; this is a module-level discipline, not a `#![no_std]` crate.
 3. **No panics.** `unwrap_used`, `expect_used`, `panic`, `todo`, `unimplemented`, `unreachable`, `indexing_slicing` are `deny` in `Cargo.toml`; `unsafe_code` is `forbid`. Tests are exempted via `clippy.toml`. A minimal Leptos `view!` expansion was checked natively against these lints and produced no violations; `#[component]` expansions are not yet checked and are re-verified when Phase 2 starts (if a macro expansion trips a lint, the fix is a narrowly scoped `#[allow]` on that component, never a relaxed global lint).
 4. **Parse, don't validate.** Raw user strings are converted once, at the UI boundary, into validated newtypes (`Pan16`, `Expiry`, `ServiceCode`, `Cvk`); every later function takes only validated types. Invalid text is a `CryptoError`, never a panic.
@@ -151,11 +156,14 @@ Memo<Result<CvvTrace, CryptoError>>              crypto_core::compute_cvv
              Memo<Result<AvalancheReport, CryptoError>>   original vs mutated Step 3,
                                                           Hamming bits, CVV2 shift
 Oracle: RwSignal<OracleMode>, StoredValue<TokenBucket>   clock::now_ms() injected per attempt
-Luhn:   RwSignal<String> -> Memo<LuhnTrace>              entropy::fill() only on "Generate" click
+Luhn:   RwSignal<String> -> Memo<LuhnTrace>              inspector
+Card:   RwSignal<Option<TestCard>>                       entropy::fill() + date::current_year() only on "Build test card" click
 ```
 
 - Errors render through `CryptoError`'s `Display` into an inline `role="alert"` region next to the offending field.
-- `entropy::fill` and `clock::now_ms` are the only effects, and are called from event handlers, never from memos.
+- `entropy::fill`, `date::current_year` and `clock::now_ms` are the only effects, and are called from event handlers, never from memos.
+- The test card builder lives in the Luhn tab. "Send to inspector" writes the card's PAN into the inspector's signal.
+- "Open in CVV tab" passes PAN and expiry through a one-time `RwSignal<Option<CvvPrefill>>` owned by `App`. A callback stores the value, activates the CVV tab, then focuses its tab button. `CvvView` takes the value once on creation, so a later manual visit starts from the defaults. Props and a callback are used instead of context so the order of those three steps is deterministic.
 - No router: a single page with a tab bar (`Luhn`, `CVV`, `Avalanche`, `Oracle`). This removes any need for Netlify redirect rules.
 
 ---
@@ -166,6 +174,7 @@ Luhn:   RwSignal<String> -> Memo<LuhnTrace>              entropy::fill() only on
 |------|------|------------|
 | Real card data typed in | User pastes a live PAN/CVK | Banner; D2 test-BIN allowlist for the CVV simulator; nothing persisted or transmitted (`connect-src 'self'`, no storage APIs). |
 | Misuse as a fraud tool | Someone treats output as valid card data | Real CVVs depend on an issuer's secret CVK, which this app never has; with a user-supplied or test key the output proves nothing about any real card. Wording and UI never frame outputs as usable cards. The Oracle is a closed local simulation of three synthetic records. |
+| Test card builder | Output mistaken for a usable card | The card carries no network logo, bank name or chip art and always shows *SYNTHETIC TEST CARD* and *Synthetic test data only — not a real card*; it uses only the four test BINs and the public test CVK, and is never persisted. |
 | XSS | Script injection via inputs | Leptos escapes text nodes; no `inner_html`; CSP `script-src 'self' 'wasm-unsafe-eval'` with no inline scripts; `base-uri 'none'`, `form-action 'none'`. |
 | Supply chain | Malicious crate update | Exact `=` pins, committed `Cargo.lock`, `trunk build --locked`; review diffs on any bump and re-run golden vectors. |
 | Service-worker cache poisoning / stale shell | Old or tampered assets served offline | SW caches only same-origin GETs enumerated at build time; per-build cache name; old caches deleted on activate; SRI on Trunk-injected assets. |
@@ -179,7 +188,9 @@ Luhn:   RwSignal<String> -> Memo<LuhnTrace>              entropy::fill() only on
 
 - **No inline styles.** Never emit `style="..."` or `setAttribute("style")`; use CSS classes in `style/main.css`. (Required by `style-src 'self'`.)
 - **No inline scripts, no `eval`, no `inner_html`.**
-- Mobile-first dark UI, tap targets ≥ 44 px, `prefers-reduced-motion` respected, all inputs labeled, results in `aria-live="polite"` regions, errors in `role="alert"`.
+- External CSS only: no external fonts, CDNs or images, so styling adds nothing to the WASM size.
+- The test card has no network logos, bank names or chip art, and always shows *SYNTHETIC TEST CARD* and *Synthetic test data only — not a real card*.
+- Mobile-first UI with dark and light themes (`prefers-color-scheme`), tap targets ≥ 44 px, `prefers-reduced-motion` respected, all inputs labeled, results in `aria-live="polite"` regions, errors in `role="alert"`.
 - Intermediate cryptographic values are shown in uppercase hex grouped per byte.
 - Hex-nibble and bit mutations in the Avalanche Lab highlight DES **parity bits** and explain why flipping one changes nothing (finding F1).
 
@@ -187,7 +198,7 @@ Luhn:   RwSignal<String> -> Memo<LuhnTrace>              entropy::fill() only on
 
 ## 7. PWA and offline strategy
 
-### 7.1 `index.html` (planned skeleton)
+### 7.1 `index.html` (as built)
 
 ```html
 <!DOCTYPE html>
@@ -195,20 +206,24 @@ Luhn:   RwSignal<String> -> Memo<LuhnTrace>              entropy::fill() only on
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>PayCrypto Lab — Payment Cryptography & HSM Sandbox</title>
-  <meta name="theme-color" content="#0b0f14" />
-  <link rel="manifest" href="/manifest.json" />
+  <title>PayCrypto Lab</title>
   <link data-trunk rel="rust" data-bin="paycrypto-lab" data-wasm-opt="z" />
-  <link data-trunk rel="css" href="style/main.css" />
   <link data-trunk rel="copy-file" href="public/boot.js" />
+  <link data-trunk rel="css" href="style/main.css" />
   <link data-trunk rel="copy-file" href="public/manifest.json" />
+  <link data-trunk rel="copy-dir" href="public/icons" />
   <link data-trunk rel="copy-file" href="public/register-sw.js" />
-  <link data-trunk rel="copy-dir"  href="public/icons" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <meta name="theme-color" content="#0b0f14" />
   <script src="/register-sw.js" defer></script>
 </head>
 <body></body>
 </html>
 ```
+
+The favicon is the already-copied, already-precached 192 px icon, so it needs no extra file.
 
 `rel="copy-file"` / `rel="copy-dir"` outputs are **not** hashed (documented Trunk behaviour), which is why `manifest.json`, `boot.js`, `register-sw.js` and `icons/` have stable URLs. The Rust JS/WASM output and `rel="css"` output **are** hashed (`filehash = true`).
 
@@ -244,7 +259,7 @@ Luhn:   RwSignal<String> -> Memo<LuhnTrace>              entropy::fill() only on
 
 ### 7.4 Manifest fields
 
-`name` *PayCrypto Lab — Payment Cryptography & HSM Sandbox*; `short_name` *PayCrypto Lab*; `description` stating educational/synthetic-data purpose; `start_url` `/`; `scope` `/`; `display` `standalone`; `background_color`/`theme_color` `#0b0f14`; `lang` `en`; icons 192, 512, and a maskable 512 (plus `apple-touch-icon` for iOS). No forbidden phrasing.
+`name` *PayCrypto Lab*; `short_name` *PayCrypto*; `description` stating educational/synthetic-data purpose; `start_url` `/`; `scope` `/`; `display` `standalone`; `background_color`/`theme_color` `#0b0f14`; `lang` `en`; icons 192, 512, and a maskable 512 (plus `apple-touch-icon` for iOS). The short names keep the home-screen label readable on phones. No forbidden phrasing.
 
 ### 7.5 Netlify
 

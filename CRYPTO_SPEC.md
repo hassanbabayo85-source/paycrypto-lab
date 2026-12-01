@@ -69,6 +69,16 @@ Given a payload of `n-1` digits, compute the sum as in 3.1 treating the (absent)
 
 `platform::entropy::fill` supplies the bytes; `crypto_core` never calls `getrandom`.
 
+### 3.4 Synthetic test card assembly
+
+`build_test_card(bin: TestBin, pan_entropy: &[u8], expiry_entropy: &[u8], current_year: u16) -> Result<TestCard, CryptoError>` is pure.
+
+1. The PAN comes from `generate_sandbox_pan` (3.3) with `pan_entropy`.
+2. The expiry uses a separate `expiry_entropy` buffer. Month: the first byte `< 252` (the largest multiple of 12 in a byte), month = `b % 12 + 1`. Year: the next byte `< 255` (the largest multiple of 5), `ahead = b % 5 + 1`, so the year is 1 to 5 years after `current_year`, never the current one. The expiry is `YYMM` with year = `(current_year + ahead) % 100`. Too few accepted bytes → `InsufficientEntropy { needed: 2, .. }`.
+3. CVV2 (service `000`) and CVV1 (service `101`) come from the real `compute_cvv` with the public test key `PUBLIC_TEST_CVK_HEX`; the Luhn status comes from `luhn_valid`.
+
+`platform::date::current_year` (UTC; an unusable date is an error, never a guess) supplies the year, and `crypto_core` never reads a clock.
+
 ---
 
 ## 4. Data model for the CVV simulator
@@ -258,5 +268,6 @@ Constructing a bucket with `capacity == 0` or `refill_interval_ms == 0` returns 
 11. Entropy handling: a 64-byte buffer of all `0xFF` (all rejected) → `InsufficientEntropy`, no panic; an exact-fit buffer succeeds; accepted digits are uniform-by-construction (bytes ≥ 250 skipped).
 12. Hamming: `d(x,x) = 0`, `d(x,y) = d(y,x)`, `d(x, !x) = 64`.
 13. Token bucket: capacity 5 → first 5 calls at `t=0` succeed, 6th fails; one token returns after `refill_interval_ms`; clock moving backwards never panics or refunds; `Hardened` returns an identical outward response for unknown-PAN and wrong-CVV.
+14. Test card assembly (added with the test card builder, `tests/testcard.rs`): reference vector (BIN `424242`, PAN digits 4,2,4,2,4,2,4,2,4, expiry bytes `[11, 1]`, year 2026 → `4242424242424242`, `2812`, CVV2 `947`, CVV1 `875`); rejected bytes are skipped; month (21 each) and year (51 each) counts are exactly uniform over all accepted bytes; every BIN's CVVs match `compute_cvv`; the year wraps at the century (2099 → `0001`); short entropy is a typed `InsufficientEntropy`. The three `platform::date` unit tests cover year boundaries, rejection of implausible years and a usable system year.
 
 **Quality gates:** `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check` — all run in the user's terminal with output reviewed before a milestone is called done.

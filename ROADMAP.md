@@ -65,7 +65,7 @@ Milestones, each verified in your terminal and committed:
 
 1. [x] `platform/entropy.rs` and `platform/clock.rs` thin adapters (the only code touching `getrandom` / time).
 2. [x] App shell, tab navigation, persistent banner *"Local Cryptographic Sandbox — Synthetic Test Data Only."*
-3. [x] Luhn Inspector + Sandbox PAN Generator with the step-by-step table (digit positions, doubled values, `-9` adjustments, sum, check digit).
+3. [x] Luhn Inspector with the step-by-step table (digit positions, doubled values, `-9` adjustments, sum, check digit). The sandbox PAN generator later became the Synthetic Test Card Builder (see "Feature work before deployment").
 4. [x] CVV / HSM Simulator showing every stage (data block, Block 1/2, Steps 1–4), D2 test-BIN allowlist on the base PAN.
 5. [x] Avalanche Lab: bit grid with parity bits marked, side-by-side Step 3, Hamming bits and %, CVV2 shift, and the parity-bit explanation.
 6. [x] Mock Payment Oracle: Vulnerable vs Hardened modes, attacker view vs instructor/metrics view, limiter shown as demonstration-only.
@@ -76,10 +76,21 @@ Milestones, each verified in your terminal and committed:
 
 ---
 
+## Feature work before deployment
+
+1. [x] Pure core `build_test_card` with the shared public test CVK (`2d145f0`).
+2. [x] UTC current-year adapter `platform::date` (`f05f75b`).
+3. [x] Synthetic Test Card Builder preview in the Luhn tab (`63f171c`).
+4. [x] "Open in CVV tab" (`4ecccc1`).
+5. [x] App and card visual polish (`8815767`).
+6. [ ] Wrap-up: favicon link [x] (`2bcf14e`), manifest `lang` [x] (`35c0020`), docs alignment (this commit), real-phone layout check, release build and size re-measure, offline test part 2 (Phase 3 item 4).
+
+---
+
 ## Phase 3 — PWA, production build, Netlify
 
-1. [x] `public/manifest.json`, icons (192, 512, maskable 512, apple-touch), `public/register-sw.js`, `public/boot.js`.
-2. [x] `tools/postbuild` standalone package with an empty `[workspace]` table (std + `sha2`): reads `TRUNK_STAGING_DIR`, builds the precache manifest and `BUILD_ID`, renders `sw.js` from `sw.template.js`, and **fails the build** on an inline `<script>` body, a `style="` attribute, or a missing precache file. Enable the commented `[[hooks]]` block in `Trunk.toml`.
+1. [x] `public/manifest.json`, icons (192, 512, maskable 512, apple-touch), `public/register-sw.js`, `public/boot.js`; `index.html` links the manifest, a favicon (`icon-192.png`) and the apple-touch icon.
+2. [x] `tools/postbuild` standalone package with an empty `[workspace]` table (std + `sha2`): reads `TRUNK_STAGING_DIR`, builds the precache manifest and `BUILD_ID`, renders `sw.js` from `sw.template.js`, and **fails the build** on an inline `<script>` body, a `style="` attribute, or a missing precache file. The `[[hooks]]` block in `Trunk.toml` is enabled.
 3. [x] `trunk build --release --locked` clean; `dist/` inspected (hashed names present, `sw.js` stamped, no inline script).
 4. [ ] Offline test: serve `dist/` locally, load once online, then DevTools → Offline → reload; confirm the shell, WASM and all four modules work. Deploy a second build and confirm the old cache is removed and the new build activates on next launch (D3).
 5. [ ] Lighthouse PWA/installability check; install the app on a phone and confirm standalone launch.
