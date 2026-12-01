@@ -1,5 +1,6 @@
 {
   "name": "PayCrypto Lab",
+  "lang": "en",
   "short_name": "PayCrypto",
   "description": "Offline educational sandbox for payment-card cryptography. Synthetic test data only.",
   "start_url": "/",
