@@ -11,7 +11,7 @@ use crate::crypto_core::{
 };
 
 /// Published public test key from the spec. Never a real key.
-const DEFAULT_CVK: &str = "0123456789ABCDEFFEDCBA9876543210";
+const DEFAULT_CVK: &str = crate::crypto_core::types::PUBLIC_TEST_CVK_HEX;
 
 /// Remove display formatting (whitespace and hyphens). The core itself never trims.
 fn strip_display(s: &str) -> String {

@@ -17,7 +17,7 @@ pub const DEFAULT_BUCKET_CAPACITY: u32 = 5;
 pub const DEFAULT_REFILL_INTERVAL_MS: u32 = 12_000;
 
 /// Fixed synthetic CVK used by the oracle's issuer records.
-pub const ORACLE_CVK_HEX: &str = "0123456789ABCDEFFEDCBA9876543210";
+pub const ORACLE_CVK_HEX: &str = crate::crypto_core::types::PUBLIC_TEST_CVK_HEX;
 /// Service code of the oracle's records (CVV2).
 pub const ORACLE_SERVICE_CODE: &str = "000";
 /// The three synthetic issuer records (all use allowed test BINs).

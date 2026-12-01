@@ -8,6 +8,7 @@ pub mod decimalize;
 pub mod error;
 pub mod luhn;
 pub mod oracle;
+pub mod testcard;
 pub mod types;
 
 pub use avalanche::{
@@ -26,4 +27,5 @@ pub use oracle::{
     ORACLE_RECORD_PANS, ORACLE_SERVICE_CODE, OracleMode, OracleOutcome, OracleReason,
     OracleResponse, TokenBucket,
 };
-pub use types::{Cvk, Expiry, LuhnPan, Pan16, ServiceCode, TestBin};
+pub use testcard::{TestCard, build_test_card};
+pub use types::{Cvk, Expiry, LuhnPan, PUBLIC_TEST_CVK_HEX, Pan16, ServiceCode, TestBin};

@@ -16,7 +16,7 @@ const BASE_PAN: &str = "4242424242424242";
 const BASE_EXPIRY: &str = "2812";
 const BASE_SERVICE: &str = "000";
 /// Published public test key from the spec. Never a real key.
-const BASE_CVK: &str = "0123456789ABCDEFFEDCBA9876543210";
+const BASE_CVK: &str = crate::crypto_core::types::PUBLIC_TEST_CVK_HEX;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Mode {

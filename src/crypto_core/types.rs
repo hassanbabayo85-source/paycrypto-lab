@@ -147,6 +147,9 @@ impl ServiceCode {
     }
 }
 
+/// Published public test key used across the sandbox. Never a real key.
+pub const PUBLIC_TEST_CVK_HEX: &str = "0123456789ABCDEFFEDCBA9876543210";
+
 /// 16-byte double-length DES key `K1 || K2` from exactly 32 hex characters.
 /// `Debug` is redacted so a key never lands in a log or test failure message.
 #[derive(Clone, PartialEq, Eq)]
