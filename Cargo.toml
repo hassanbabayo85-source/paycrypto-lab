@@ -55,6 +55,8 @@ getrandom = { version = "=0.4.3", default-features = false, features = ["wasm_js
 # so the monotonic clock is read from `performance.now()`. Declared explicitly (not left to
 # leptos' transitive features). Same version leptos 0.8.23 resolves to.
 web-sys = { version = "=0.3.107", default-features = false, features = ["Window", "Performance"] }
+# platform/date.rs on wasm32: the calendar year comes from the JS `Date` object.
+js-sys = { version = "=0.3.107", default-features = false }
 
 [lints.rust]
 unsafe_code = "forbid"

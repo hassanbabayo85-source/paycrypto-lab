@@ -951,6 +951,7 @@ dependencies = [
  "des",
  "getrandom",
  "hex",
+ "js-sys",
  "leptos",
  "web-sys",
 ]
