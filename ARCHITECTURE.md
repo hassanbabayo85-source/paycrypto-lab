@@ -3,7 +3,7 @@
 **PayCrypto Lab — Payment Cryptography & HSM Sandbox**
 Crate / project name: `paycrypto-lab`. Pure Rust + Leptos 0.8 (CSR/WASM), bundled with Trunk 0.22, deployed as a static `dist/` directory served by nginx in a hardened Docker container.
 
-Status: **Phase 0 — documentation only. No application source exists yet.** Nothing in this file is implemented; it is the contract Phase 1–3 will be built against.
+Status: **Phases 0–2 are implemented and Phase 3 (PWA, production build, Docker and nginx) is in progress; see ROADMAP.md for progress.** This file began as the Phase 0 blueprint and is kept as the design record. Where it and the code differ, the code and its tests are authoritative and this file is corrected to match. Section 0 is the historical Phase 0 review.
 
 ---
 
