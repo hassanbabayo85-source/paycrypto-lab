@@ -45,10 +45,10 @@ fn field(label: String, value: String) -> AnyView {
 }
 
 fn card_view(card: &TestCard) -> AnyView {
-    let luhn = if card.luhn_valid {
-        "Valid"
+    let (luhn, pill_class) = if card.luhn_valid {
+        ("Valid", "testcard-pill ok")
     } else {
-        "Not valid"
+        ("Not valid", "testcard-pill bad")
     };
     view! {
         <article class="testcard" aria-label="Synthetic test card preview">
@@ -56,7 +56,12 @@ fn card_view(card: &TestCard) -> AnyView {
             <p class="testcard-pan mono">{pan_groups(card.pan.as_str())}</p>
             <dl class="testcard-fields">
                 {field(String::from("Expiry (YYMM)"), card.expiry.as_str().to_owned())}
-                {field(String::from("Luhn check"), String::from(luhn))}
+                <div>
+                    <dt>"Luhn check"</dt>
+                    <dd>
+                        <span class=pill_class>{luhn}</span>
+                    </dd>
+                </div>
                 {field(format!("CVV2 (service {CVV2_SERVICE_CODE})"), card.cvv2.clone())}
                 {field(format!("CVV1 (service {CVV1_SERVICE_CODE})"), card.cvv1.clone())}
                 <div class="testcard-wide">
@@ -64,6 +69,7 @@ fn card_view(card: &TestCard) -> AnyView {
                     <dd class="mono">{PUBLIC_TEST_CVK_HEX}</dd>
                 </div>
             </dl>
+            <p class="testcard-holder">"TEST CARDHOLDER"</p>
             <p class="testcard-notice">"Synthetic test data only \u{2014} not a real card"</p>
         </article>
     }
